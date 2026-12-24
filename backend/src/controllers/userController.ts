@@ -9,9 +9,11 @@ import jwt from 'jsonwebtoken';
 
 // Generate JWT
 const generateToken = (id: string, userType: string) => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error('JWT_SECRET is not configured');
   return jwt.sign(
     { id, userType },
-    process.env.JWT_SECRET || 'fallback_secret',
+    secret,
     {
       expiresIn: '30d',
       algorithm: 'HS256'
@@ -24,7 +26,8 @@ const generateToken = (id: string, userType: string) => {
 // @access  Public
 export const authUser = asyncHandler(async (req: Request, res: Response) => {
   console.log("[AuthUser] Login attempt received");
-  const { email, password } = req.body;
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body.password === 'string' ? req.body.password : '';
 
   if (!email || !password) {
     console.log("[AuthUser] Missing email or password");
@@ -126,12 +129,14 @@ export const authUser = asyncHandler(async (req: Request, res: Response) => {
       
       console.log("[AuthUser] Login successful, sending response");
       
+      const safeProfile = user.toObject ? user.toObject() : { ...user };
+      delete safeProfile.password;
       res.json({
         _id: userId,
         name: name,
         email: user.email,
         userType: userType,
-        profile: profile,
+        profile: safeProfile,
         token: token,
       });
     } else {
@@ -141,7 +146,8 @@ export const authUser = asyncHandler(async (req: Request, res: Response) => {
     }
   } catch (error: any) {
     console.error("[AuthUser] Error during authentication:", error);
-    res.status(500);
+    // Do not turn a bad credential into an internal server error.
+    if (res.statusCode === 200) res.status(401);
     throw new Error(error.message || 'Authentication failed');
   }
 });

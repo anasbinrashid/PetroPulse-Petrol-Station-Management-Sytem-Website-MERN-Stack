@@ -1,5 +1,6 @@
 import mongoose, { Document, Schema } from 'mongoose';
 import connectCustomerDB from '../../config/customerDb';
+import bcrypt from 'bcrypt';
 
 // Interface that matches the frontend Customer interface
 export interface ICustomer extends Document {
@@ -139,9 +140,10 @@ const customerSchema: Schema = new Schema(
   }
 );
 
-// Method to compare password (plain text)
+// Passwords are stored as bcrypt hashes, including records created by native-driver seeds.
 customerSchema.methods.comparePassword = async function(candidatePassword: string): Promise<boolean> {
-  return candidatePassword === this.password;
+  if (!this.password) return false;
+  return bcrypt.compare(candidatePassword, this.password);
 };
 
 // Create indexes for faster queries

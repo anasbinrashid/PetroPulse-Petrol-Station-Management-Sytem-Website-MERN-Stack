@@ -1,9 +1,13 @@
 const { MongoClient } = require("mongodb");
 const mongoose = require("mongoose");
+const bcrypt = require("bcrypt");
+require("dotenv").config();
 
 async function seedDatabase() {
-  const uri = "mongodb+srv://malikbruh102:waT0fau9iouoSn1p@cluster0.qz9wewf.mongodb.net/petropulse?retryWrites=true&w=majority"; // Replace with your MongoDB connection string
-  const client = new MongoClient(uri);
+
+
+    const uri = process.env.MONGODB_URI;
+    const client = new MongoClient(uri);
 
   try {
     await client.connect();
@@ -73,7 +77,9 @@ async function seedAdmins(db) {
   const adminData = {
     name: "Admin User",
     email: "admin@petropulse.com",
-    password: "admin123", // Plain text password
+    // This seed uses the native driver, so the Admin model hook is not run.
+    // Store the same bcrypt format expected by Admin.comparePassword().
+    password: await bcrypt.hash("admin123", 10),
     role: "admin",
     phone: "555-123-4567",
     profileImage: "https://randomuser.me/api/portraits/men/1.jpg",
@@ -88,7 +94,7 @@ async function seedAdmins(db) {
   };
   
   const result = await collection.insertOne(adminData);
-  console.log(`${result.insertedCount} admin inserted with ID: ${result.insertedId}`);
+  console.log(`${result.acknowledged ? 1 : 0} admin inserted with ID: ${result.insertedId}`);
   return result.insertedId;
 }
 
@@ -409,7 +415,7 @@ async function seedEmployees(db) {
       firstName: `Employee${i + 1}`,
       lastName: `LastName${i + 1}`,
       email: `employee${i + 1}@petropulse.com`,
-      password: "password123", // Plain text password
+      password: await bcrypt.hash("password123", 10),
       phone: `555-${randomNumber(100, 999)}-${randomNumber(1000, 9999)}`,
       position,
       department,
@@ -519,7 +525,7 @@ async function seedCustomers(db) {
       firstName: `Customer${i + 1}`,
       lastName: `LastName${i + 1}`,
       email: `customer${i + 1}@example.com`,
-      password: "customer123", // Plain text password
+      password: await bcrypt.hash("customer123", 10),
       phone: `555-${randomNumber(100, 999)}-${randomNumber(1000, 9999)}`,
       customerType,
       loyaltyPoints,
