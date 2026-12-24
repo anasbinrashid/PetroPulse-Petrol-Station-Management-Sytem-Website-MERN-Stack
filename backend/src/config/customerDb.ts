@@ -4,7 +4,13 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 // Create a separate connection for customer database
+let customerConnection: mongoose.Connection | null = null;
+let customerConnectionPromise: Promise<mongoose.Connection> | null = null;
+
 const connectCustomerDB = async (): Promise<mongoose.Connection> => {
+  if (customerConnection?.readyState === 1) return customerConnection;
+  if (customerConnectionPromise) return customerConnectionPromise;
+  customerConnectionPromise = (async () => {
   try {
     console.log(`[DEBUG][CustomerDB] Original MONGODB_URI: ${process.env.MONGODB_URI ? 'Present' : 'Missing'}`);
     
@@ -17,7 +23,8 @@ const connectCustomerDB = async (): Promise<mongoose.Connection> => {
     console.log(`[DEBUG][CustomerDB] Connecting to customer database with URI: ${CUSTOMER_DB_URI.replace(/\/\/([^:]+):[^@]+@/, '//***:***@')}`);
     
     // Create a named connection for customer data
-    const conn = await mongoose.createConnection(CUSTOMER_DB_URI);
+    const conn = await mongoose.createConnection(CUSTOMER_DB_URI).asPromise();
+    customerConnection = conn;
     console.log(`[DEBUG][CustomerDB] Customer DB Connected: ${conn.host}`);
     console.log(`[DEBUG][CustomerDB] Connection state: ${conn.readyState === 1 ? 'Connected' : 'Not connected'}`);
     
@@ -40,6 +47,8 @@ const connectCustomerDB = async (): Promise<mongoose.Connection> => {
     console.error(`[DEBUG][CustomerDB] Error stack: ${error.stack}`);
     process.exit(1);
   }
+  })();
+  return customerConnectionPromise;
 };
 
 export default connectCustomerDB; 

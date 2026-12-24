@@ -1,4 +1,5 @@
 import mongoose, { Document, Schema } from 'mongoose';
+import bcrypt from 'bcrypt';
 
 export interface IEmployee extends Document {
   firstName: string;
@@ -178,9 +179,14 @@ const EmployeeSchema: Schema = new Schema(
   }
 );
 
-// Method to compare password (plain text)
+EmployeeSchema.pre('save', async function(next) {
+  if (!this.isModified('password')) return next();
+  this.password = await bcrypt.hash(this.password, 10);
+  next();
+});
+
 EmployeeSchema.methods.comparePassword = async function (candidatePassword: string): Promise<boolean> {
-  return candidatePassword === this.password;
+  return bcrypt.compare(candidatePassword, this.password);
 };
 
 // Indexes for faster queries
